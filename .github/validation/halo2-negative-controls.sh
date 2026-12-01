@@ -19,8 +19,8 @@ result=$?
 set -e
 cat /tmp/halo2-eager-control.log
 test "$result" -ne 0
-rg -q 'duplicate value must not be evaluated' /tmp/halo2-eager-control.log
-rg -q 'table_overwrite_default ... FAILED' /tmp/halo2-eager-control.log
+grep -q 'duplicate value must not be evaluated' /tmp/halo2-eager-control.log
+grep -q 'table_overwrite_default ... FAILED' /tmp/halo2-eager-control.log
 cp "$saved" "$owner"
 python3 - <<'PY'
 from pathlib import Path
@@ -40,8 +40,8 @@ result=$?
 set -e
 cat /tmp/halo2-postwrite-control.log
 test "$result" -ne 0
-rg -q 'assertion.*left == right.*failed' /tmp/halo2-postwrite-control.log
-rg -q 'rejected_table_overwrite_preserves_fixed_cell ... FAILED' /tmp/halo2-postwrite-control.log
+grep -q 'assertion.*left == right.*failed' /tmp/halo2-postwrite-control.log
+grep -q 'rejected_table_overwrite_preserves_fixed_cell ... FAILED' /tmp/halo2-postwrite-control.log
 cp "$saved" "$owner"
 cmp "$saved" "$owner"
 rm -f "$saved"
