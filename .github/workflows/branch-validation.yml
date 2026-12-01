@@ -1,0 +1,39 @@
+name: Validate Halo2 table assignment candidate
+on:
+  push:
+    branches:
+      - test/halo2-902-e79c734-20261202
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e79c734ac35effafd94334dec730d2d0b8d74f6f
+          path: candidate
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9
+        with:
+          toolchain: 1.88.0
+          components: clippy,rustfmt
+      - name: Verify source, regression controls and release tests
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = e79c734ac35effafd94334dec730d2d0b8d74f6f
+          git diff --exit-code
+          cargo fmt --all -- --check
+          bash ../.github/validation/halo2-negative-controls.sh
+          git diff --exit-code
+          cargo test --release --workspace --locked -- --test-threads=4
+          cargo test -p halo2_proofs --locked --no-default-features --lib
+          cargo clippy -p halo2_proofs --locked --all-targets -- -D warnings
+          git diff --exit-code
