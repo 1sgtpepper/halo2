@@ -1,0 +1,44 @@
+name: Validate Halo2 on macOS
+on:
+  push:
+    branches:
+      - test/halo2-902-e79c734-macos26-20261202
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: macOS ${{ matrix.os }} ${{ matrix.stage }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26]
+        stage: [stable, beta, nightly]
+        include:
+          - stage: stable
+            extra_flags: ''
+          - stage: beta
+            extra_flags: '--features beta'
+          - stage: nightly
+            extra_flags: '--features nightly'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: candidate
+          ref: e79c734ac35effafd94334dec730d2d0b8d74f6f
+          persist-credentials: false
+      - id: prepare
+        uses: ./candidate/.github/actions/prepare
+      - name: Run workspace tests
+        working-directory: candidate
+        shell: bash
+        env:
+          FEATURE_FLAGS: ${{ steps.prepare.outputs.feature-flags }}
+          EXTRA_FLAGS: ${{ matrix.extra_flags }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = e79c734ac35effafd94334dec730d2d0b8d74f6f
+          git diff --exit-code
+          cargo test --verbose --release --workspace $FEATURE_FLAGS $EXTRA_FLAGS
+          git diff --exit-code
