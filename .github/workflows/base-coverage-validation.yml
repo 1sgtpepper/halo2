@@ -1,0 +1,32 @@
+name: Validate Halo2 upstream coverage baseline
+on:
+  push:
+    branches:
+      - test/halo2-902-base-coverage-20261202
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    container:
+      image: xd009642/tarpaulin:develop-nightly
+      options: --security-opt seccomp=unconfined
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 2e58ffaf159e4f3e8a5983991ba99c0acf9e85b0
+          persist-credentials: false
+      - id: prepare
+        uses: ./.github/actions/prepare
+        with:
+          nightly-features: true
+      - name: Run upstream coverage command
+        shell: bash
+        env:
+          FEATURE_FLAGS: ${{ steps.prepare.outputs.feature-flags }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 2e58ffaf159e4f3e8a5983991ba99c0acf9e85b0
+          git diff --exit-code
+          cargo tarpaulin --engine llvm $FEATURE_FLAGS --timeout 3600 --out xml
+          git diff --exit-code
