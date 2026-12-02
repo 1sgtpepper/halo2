@@ -26,6 +26,7 @@ jobs:
           FEATURE_FLAGS: ${{ steps.prepare.outputs.feature-flags }}
         run: |
           set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test "$(git rev-parse HEAD)" = 2e58ffaf159e4f3e8a5983991ba99c0acf9e85b0
           git diff --exit-code
           cargo tarpaulin --engine llvm $FEATURE_FLAGS --timeout 3600 --out xml
